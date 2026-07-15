@@ -148,6 +148,8 @@ mercury-cross/
 
 ---
 
+项目级 UI 设计技能位于 `skills/mercury-ui-design/SKILL.md`。新增、修改或评审任何 PySide6 界面、主题、Reader 样式、对话框、面板或 UI 测试时必须先加载并遵循该技能。
+
 ## 7. 编码约定
 
 - **语言**：Python 3.11+。代码注释和 docstring 使用英文，与用户沟通使用中文。
@@ -291,6 +293,7 @@ class AgentUIEvent:
 | 模块 | 状态 | 备注 |
 |------|------|------|
 | 项目文档（INIT、AGENTS、PLAN） | ✅ 已完成 | INIT.md、AGENTS.md、PLAN.md |
+| UI 设计技能 | ✅ 已完成 | `skills/mercury-ui-design/SKILL.md`，固化浅/深色、控件、Reader 与验收契约 |
 | 数据库 Schema + 迁移 | 🔲 待开始 | Phase 1 |
 | Feed 解析 + 同步 | 🔲 待开始 | Phase 1 |
 | UI/UX 规范 | 🔲 待开始 | 页面、状态、反馈与接口 |
@@ -324,6 +327,7 @@ class AgentUIEvent:
 - **布局与状态持久化**：三栏使用 `QSplitter`，界面状态通过 `QSettings` 恢复。
 - **统一体验规范**：页面状态显式管理，Qt 控件样式集中到 QSS，Reader 样式由 `theme_manager.py` 管理。
 - **国际化前置**：用户可见字符串从首次编写时即接入 Qt 翻译机制。
+- **UI 设计技能化**：后续 UI 功能统一遵循 `mercury-ui-design`；浅色采用暖现代体系，深色采用近黑石墨蓝体系，主题值固定为 `system/light/dark`，组件不得自建局部色板或第二套主题状态。
 
 ---
 
