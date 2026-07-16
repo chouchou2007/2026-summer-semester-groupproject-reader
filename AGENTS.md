@@ -296,7 +296,7 @@ class AgentUIEvent:
 | UI 设计技能 | ✅ 已完成 | `skills/mercury-ui-design/SKILL.md`，固化浅/深色、控件、Reader 与验收契约 |
 | 数据库 Schema + 迁移 | 🔲 待开始 | Phase 1 |
 | Feed 解析 + 同步 | 🔲 待开始 | Phase 1 |
-| UI/UX 规范 | 🟨 设计完成 | Reader AI 助手与三栏/双栏/沉浸布局规格已确认，待实现 |
+| UI/UX 规范 | 🟨 设计与计划完成 | Reader AI 助手与三栏/双栏/沉浸布局规格及实施计划已形成，待实现 |
 | 基础 UI | 🔲 待开始 | 三栏布局、Feed、文章列表 |
 | Reader 与主题 UI | 🔲 待开始 | 阅读区、模式与主题 |
 | 功能面板 UI | 🔲 待开始 | Agent、标签、笔记、设置 |
