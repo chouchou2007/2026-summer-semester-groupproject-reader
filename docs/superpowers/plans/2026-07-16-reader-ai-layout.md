@@ -1,5 +1,7 @@
 # Mercury Reader AI 与自适应布局实施计划
 
+> **Superseded for the current user-authorized scope.** 本计划包含 Core/Store 扩展，不执行。当前只执行 `docs/superpowers/plans/2026-07-16-reader-ui-only.md`。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 在成员 Phase 1/2 UI 基线上交付三栏/双栏/沉浸阅读、可用宽度充足的 Reader 原文对照，以及包含摘要、翻译和本地正文清洗的可折叠 AI 助手。

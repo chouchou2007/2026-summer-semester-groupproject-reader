@@ -296,7 +296,7 @@ class AgentUIEvent:
 | UI 设计技能 | ✅ 已完成 | `skills/mercury-ui-design/SKILL.md`，固化浅/深色、控件、Reader 与验收契约 |
 | 数据库 Schema + 迁移 | 🔲 待开始 | Phase 1 |
 | Feed 解析 + 同步 | 🔲 待开始 | Phase 1 |
-| UI/UX 规范 | 🟨 设计与计划完成 | Reader AI 助手与三栏/双栏/沉浸布局规格及实施计划已形成，待实现 |
+| UI/UX 规范 | 🟨 设计与计划完成 | 当前执行 UI-only 计划，不修改其他成员负责的 Core/Store |
 | 基础 UI | 🔲 待开始 | 三栏布局、Feed、文章列表 |
 | Reader 与主题 UI | 🔲 待开始 | 阅读区、模式与主题 |
 | 功能面板 UI | 🔲 待开始 | Agent、标签、笔记、设置 |
@@ -329,6 +329,7 @@ class AgentUIEvent:
 - **国际化前置**：用户可见字符串从首次编写时即接入 Qt 翻译机制。
 - **UI 设计技能化**：后续 UI 功能统一遵循 `mercury-ui-design`；浅色采用暖现代体系，深色采用近黑石墨蓝体系，主题值固定为 `system/light/dark`，组件不得自建局部色板或第二套主题状态。
 - **Reader 布局与 AI 助手**：应用布局固定为三栏、双栏和沉浸阅读三个直接切换状态；Reader 右侧使用可折叠 AI 助手抽屉承载摘要、翻译与本地正文清洗，正文清洗不使用 LLM。
+- **UI 跨成员冲突记录**：UI 集成发现的文件、接口或职责冲突统一记录在 `docs/UI_INTEGRATION_ISSUES.md`，UI 不得通过修改其他成员负责的 Core/Store 静默绕过。
 
 ---
 
