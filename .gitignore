@@ -17,6 +17,7 @@ env/
 # 测试 / 覆盖率缓存
 .pytest_cache/
 .ruff_cache/
+.superpowers/
 .coverage
 htmlcov/
 
