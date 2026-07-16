@@ -43,6 +43,14 @@
 - 当前 UI：展示四阶段固定说明，并将现有 Reader 请求映射为整体 loading/done/error；不会伪造逐阶段实时进度。
 - 需要其他成员提供：带 `entry_id`、`request_id`、stage、status 的稳定阶段事件接口。
 
+### UI-006：接口进度文档与实际交付状态不一致
+
+- 状态：`ui-workaround`
+- 现象：`docs/TASK_ASSIGNMENT.md` 仍将 G2.2 标记为待成员 A 完成，但 `INTERFACE.md` Phase 2、`docs/phase2-acceptance-report.md` 和当前 `EntryStore` 已包含并验证已读、收藏、搜索与软删除接口。另一方面，`ProviderConfig` 和 `LLMRouter` 虽已存在于代码中，G3.3 在任务分配表中仍是待成员 B 确认，尚无冻结接口说明。
+- 对 UI 的影响：文章管理 UI 可以按已冻结的 G2.2 契约继续；Provider 设置面板若直接依赖当前实现，可能在接口确认时返工。
+- 当前处理：UI 只接入已有文档契约和验收证据支持的 G2.2；G3.3 未正式冻结前不实现 Provider 设置面板，也不修改 `core/agent/providers.py`。
+- 需要的接口或决策：成员 A 更新任务分配表中的 G2.2 状态；成员 B 在文档中冻结 G3.3 的配置持久化、密钥处理和连接测试接口。
+
 ## 新问题记录模板
 
 ### UI-NNN：标题
