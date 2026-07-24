@@ -9,9 +9,18 @@ from PySide6.QtCore import QSettings, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
-from PySide6.QtWidgets import QLabel, QPushButton, QSplitter, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QLabel,
+    QPushButton,
+    QSplitter,
+    QStackedWidget,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from store.entry_store import EntryRow
+from ui.reader.note_editor import NoteEditor
 from ui.reader.reader_toolbar import ReaderToolbar
 from ui.reader.summary_panel import SummaryPanel
 from ui.reader.theme_manager import ThemeManager
@@ -50,7 +59,17 @@ class ReaderView(QWidget):
         )
         self.toolbar = ReaderToolbar(self.theme_manager.theme)
         self.toolbar.set_theme_preference(self.app_theme_controller.preference)
+        self.tags_label = QLabel()
+        self.tags_label.setObjectName("ReaderTags")
+        self.tags_label.setAccessibleName(self.tr("文章标签"))
+        self.tags_label.setWordWrap(True)
+        self.tags_label.hide()
         self.summary_panel = SummaryPanel(runtime=agent_runtime, parent=self)
+        self.note_editor = NoteEditor(self)
+        self.bottom_tabs = QTabWidget(self)
+        self.bottom_tabs.setObjectName("ReaderBottomTabs")
+        self.bottom_tabs.addTab(self.summary_panel, self.tr("AI 摘要"))
+        self.bottom_tabs.addTab(self.note_editor, self.tr("笔记"))
         self.current_mode = "reader"
         self.current_url: str | None = None
         self.last_html = ""
@@ -60,6 +79,8 @@ class ReaderView(QWidget):
         self._translation_mode = "original"
         self._active_translation_run_id: str | None = None
         self._current_entry_id: int | None = None
+        self._contrast_original: str = ""
+        self._contrast_translated: str = ""
 
         self._auto_summary_timer = QTimer(self)
         self._auto_summary_timer.setSingleShot(True)
@@ -113,11 +134,12 @@ class ReaderView(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(self.toolbar)
+        layout.addWidget(self.tags_label)
         self.reader_splitter = QSplitter(Qt.Orientation.Vertical)
         self.reader_splitter.setObjectName("ReaderSummarySplitter")
         self.reader_splitter.setChildrenCollapsible(False)
         self.reader_splitter.addWidget(self.stack)
-        self.reader_splitter.addWidget(self.summary_panel)
+        self.reader_splitter.addWidget(self.bottom_tabs)
         self.reader_splitter.setStretchFactor(0, 1)
         self.reader_splitter.setStretchFactor(1, 0)
         self.reader_splitter.setOpaqueResize(True)
@@ -168,7 +190,13 @@ class ReaderView(QWidget):
     def show_empty(self) -> None:
         self._auto_summary_timer.stop()
         self.toolbar.set_article_available(False)
+        self.set_tags([])
         self.stack.setCurrentWidget(self.empty_page)
+
+    def set_tags(self, tags: list[str]) -> None:
+        """Display the current entry tags without owning tag persistence."""
+        self.tags_label.setText("  ·  ".join(tags))
+        self.tags_label.setVisible(bool(tags))
 
     def show_loading(self) -> None:
         self._auto_summary_timer.stop()
@@ -336,12 +364,73 @@ class ReaderView(QWidget):
 
         evt: AgentUIEvent = event
         if (
-            evt.agent_type == "translation"
-            and evt.entry_id == self._current_entry_id
-            and evt.run_id == self._active_translation_run_id
-            and "mercury-trans-block" in evt.chunk
+            evt.agent_type != "translation"
+            or evt.entry_id != self._current_entry_id
+            or evt.run_id != self._active_translation_run_id
         ):
+            return
+
+        # 新协议: JSON 事件
+        try:
+            payload = json.loads(evt.chunk)
+            event_type = payload.get("type", "")
+        except (json.JSONDecodeError, TypeError):
+            event_type = ""
+
+        if event_type == "segment_chunk":
+            # 段内流式 chunk — 不重新渲染（避免频繁刷新），仅积累
+            pass
+        elif event_type == "segment_done":
+            self._on_segment_done(payload)
+        elif event_type == "segment_error":
+            self._on_segment_error(payload)
+        elif event_type == "translation_done":
+            self._on_translation_done(payload)
+        elif "mercury-trans-block" in evt.chunk:
+            # 旧格式兼容：完整双语 HTML
             self._set_translation_html(evt.chunk)
+
+    def _on_segment_done(self, payload: dict) -> None:
+        """段翻译完成：增量更新双语 HTML，立即显示该段。"""
+        segment_html = str(payload.get("html", ""))
+        if not segment_html:
+            return
+        # 合并到现有双语片段中
+        self._merge_segment_html(int(payload.get("index", 0)), segment_html)
+        self.toolbar.show_translation_modes(True)
+        self.set_translation_mode("bilingual")
+
+    def _merge_segment_html(self, index: int, seg_html: str) -> None:
+        """将段 HTML 按索引合并到双语片段中（去重替换）。"""
+        from bs4 import BeautifulSoup
+
+        if not self._bilingual_fragment:
+            self._bilingual_fragment = seg_html
+        else:
+            soup = BeautifulSoup(self._bilingual_fragment, "html.parser")
+            existing_blocks = soup.select(".mercury-trans-block")
+            if index < len(existing_blocks):
+                existing_blocks[index].replace_with(
+                    BeautifulSoup(seg_html, "html.parser")
+                )
+            else:
+                soup.append(BeautifulSoup(seg_html, "html.parser"))
+            self._bilingual_fragment = str(soup)
+        self._rerender_reader()
+
+    def _on_segment_error(self, payload: dict) -> None:
+        """段翻译失败 — 不阻塞，由 translation_done 汇总。"""
+        pass
+
+    def _on_translation_done(self, payload: dict) -> None:
+        """翻译全部完成：设置全文 HTML + 纯文本对比数据。"""
+        full_html = str(payload.get("html", ""))
+        if full_html:
+            self._set_translation_html(full_html)
+        # 存储全文对比数据
+        self._contrast_original = str(payload.get("original_text", ""))
+        self._contrast_translated = str(payload.get("translated_text", ""))
+        self.toolbar.set_translation_state("done", 1.0)
 
     def _set_translation_html(self, bilingual_html: str) -> None:
         from bs4 import BeautifulSoup
