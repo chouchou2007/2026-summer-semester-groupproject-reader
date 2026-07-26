@@ -1,5 +1,6 @@
-﻿# core/feed/parser.py
+# core/feed/parser.py
 """Feed 解析器：将 RSS/Atom/JSON Feed URL 解析为 FeedData dataclass。"""
+
 from __future__ import annotations
 
 import asyncio
@@ -63,16 +64,18 @@ def _parse_blocking(url: str, raw_content: bytes) -> FeedData:
             raw_summary = e.content[0].get("value", "")
         elif e.get("summary"):
             raw_summary = e.get("summary", "")
-        entries.append(EntryData(
-            guid=guid,
-            url=e.get("link"),
-            title=e.get("title", "") or "",
-            summary=raw_summary,
-            author=e.get("author", "") or "",
-            published_at=_time_struct_to_iso(
-                e.get("published_parsed") or e.get("updated_parsed")
-            ),
-        ))
+        entries.append(
+            EntryData(
+                guid=guid,
+                url=e.get("link"),
+                title=e.get("title", "") or "",
+                summary=raw_summary,
+                author=e.get("author", "") or "",
+                published_at=_time_struct_to_iso(
+                    e.get("published_parsed") or e.get("updated_parsed")
+                ),
+            )
+        )
     return FeedData(url=url, title=feed_title, description=feed_desc, entries=entries)
 
 
@@ -88,5 +91,5 @@ async def parse_feed(url: str, timeout: float = 15.0) -> FeedData:
     except httpx.RequestError as exc:
         raise FeedParseError(f"Request failed for {url}: {exc}") from exc
 
-    loop = asyncio.get_event_loop()
+    loop = asyncio.get_running_loop()
     return await loop.run_in_executor(None, _parse_blocking, url, raw_content)
